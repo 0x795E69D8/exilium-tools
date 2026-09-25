@@ -4,7 +4,7 @@ This repository contains tools for the game _Girls' Frontline 2: Exilium_.
 
 ## Available Tools
 
-[Girls' Frontline 2 Asset Bundle Decryption](gf2_ab_decrypt) - Advanced bundle decryption accounting for concatenated bundles
+[Girls' Frontline 2 Asset Bundle Decryption](gf2_ab_decrypt) - Advanced bundle decryption, splitting and renaming
 
 [Game Update Tracker](game_update_tracker) - Generate HTML reports about game updates
 

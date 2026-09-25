@@ -2,7 +2,7 @@
 
 const uint8_t GFF_HEADER[4] = { 0x47, 0x46, 0x46, 0x00 };
 
-void process_file(const fs::path& input_path, const fs::path& output_dir) {
+void process_file(const fs::path& input_path, const fs::path& output_dir, const BundleNameMap* rename_map) {
     size_t length = fs::file_size(input_path);
     std::ifstream fin(input_path, std::ios::binary);
     std::ostringstream log_str;
@@ -38,6 +38,16 @@ void process_file(const fs::path& input_path, const fs::path& output_dir) {
     int sub_index = 1;
     process_memory_buffer(file_data.data(), length, input_path.stem().string(), results, sub_index, log_str);
 
+    if (rename_map != nullptr) {
+        for (auto& [fname, buf] : results) {
+            std::string resolved = resolve_bundle_filename(buf, *rename_map);
+            if (!resolved.empty())
+                fname = std::move(resolved);
+            else
+                log_str << "Could not resolve bundle name: " << fname << "\n";
+        }
+    }
+
     // Write all output files sequentially
     for (auto& [fname, buf] : results) {
         fs::path out_path = output_dir / fname;
@@ -58,7 +68,7 @@ void process_file(const fs::path& input_path, const fs::path& output_dir) {
     std::cout << log_str.str();
 }
 
-void process_directory(const fs::path& input_dir, const fs::path& output_dir, bool parallel) {
+void process_directory(const fs::path& input_dir, const fs::path& output_dir, bool parallel, const BundleNameMap* rename_map) {
     fs::create_directories(output_dir);
     
     std::vector<fs::path> files;
@@ -69,7 +79,7 @@ void process_directory(const fs::path& input_dir, const fs::path& output_dir, bo
     
     if (!parallel)
         for (auto& file : files)
-            process_file(file, output_dir);
+            process_file(file, output_dir, rename_map);
     else {
         size_t max_threads = std::min(std::thread::hardware_concurrency(), 4u);
         if (max_threads == 0)
@@ -83,7 +93,7 @@ void process_directory(const fs::path& input_dir, const fs::path& output_dir, bo
                 size_t idx = next_file.fetch_add(1);
                 if (idx >= files.size())
                     break;
-                process_file(files[idx], output_dir);
+                process_file(files[idx], output_dir, rename_map);
             }
         };
 
